@@ -1,0 +1,102 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdbool.h>
+#include <unistd.h>
+#include <time.h>
+
+#define WINDOW_SIZE 4
+#define TOTAL_FRAMES 10
+
+typedef struct {
+int frame_id;
+bool sent;
+bool acked;
+} Frame;
+
+Frame buffer[WINDOW_SIZE];
+
+void send_frame(Frame *frame);
+bool receive_ack(Frame *frame);
+
+int main() {
+int base = 0;
+int acked_count = 0;
+int i, j;
+
+srand(time(NULL));  // Seed random generator  
+
+printf("Sliding Window Protocol with Buffer Simulation\n");  
+printf("Window Size: %d\n", WINDOW_SIZE);  
+printf("Total Frames: %d\n\n", TOTAL_FRAMES);  
+
+// Initialize buffer  
+for (i = 0; i < WINDOW_SIZE; i++) {  
+    buffer[i].sent = false;  
+    buffer[i].acked = false;  
+}  
+
+while (acked_count < TOTAL_FRAMES) {  
+
+    // Load frames into window  
+    for (i = 0; i < WINDOW_SIZE; i++) {  
+        if (base + i < TOTAL_FRAMES && !buffer[i].sent && !buffer[i].acked) {  
+            buffer[i].frame_id = base + i;  
+        }  
+    }  
+
+    // Send frames  
+    for (i = 0; i < WINDOW_SIZE; i++) {  
+        if (!buffer[i].sent && base + i < TOTAL_FRAMES) {  
+            printf("Sending frame %d\n", buffer[i].frame_id);  
+            send_frame(&buffer[i]);  
+            buffer[i].sent = true;  
+        }  
+    }  
+
+    // Receive ACKs  
+    for (i = 0; i < WINDOW_SIZE; i++) {  
+        if (buffer[i].sent && !buffer[i].acked) {  
+            if (receive_ack(&buffer[i])) {  
+                printf("Acknowledged frame %d\n", buffer[i].frame_id);  
+                buffer[i].acked = true;  
+                acked_count++;  
+            } else {  
+                printf("Frame %d lost! Retransmitting from frame %d\n",  
+                       buffer[i].frame_id, base);  
+
+                // Go-Back-N retransmission  
+                for (j = 0; j < WINDOW_SIZE; j++) {  
+                    buffer[j].sent = false;  
+                    buffer[j].acked = false;  
+                }  
+                break;  
+            }  
+        }  
+    }  
+
+    // Slide window  
+    while (buffer[0].acked) {  
+        for (i = 1; i < WINDOW_SIZE; i++) {  
+            buffer[i - 1] = buffer[i];  
+        }  
+        buffer[WINDOW_SIZE - 1].sent = false;  
+        buffer[WINDOW_SIZE - 1].acked = false;  
+        base++;  
+    }  
+
+    printf("\n");  
+}  
+
+printf("All frames sent and acknowledged successfully!\n");  
+return 0;
+
+}
+
+void send_frame(Frame *frame) {
+sleep(1);  // Simulate delay
+}
+
+bool receive_ack(Frame *frame) {
+// 10% chance of loss
+return rand() % 10 != 0;
+} Put this code in file wich I will be able to download from Linux using link
